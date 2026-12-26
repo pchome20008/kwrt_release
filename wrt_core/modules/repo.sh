@@ -62,10 +62,25 @@ validate_build_repo() {
 
 
 reset_feeds_conf() {
-    # 所有源码修正都基于远端分支或指定提交的干净状态。
-    git_retry -C "$BUILD_DIR" reset --hard "origin/$REPO_BRANCH"
+    # 根据远端引用判断 REPO_BRANCH 是分支还是 Tag。
+
+    if git -C "$BUILD_DIR" show-ref --verify --quiet "refs/remotes/origin/$REPO_BRANCH"; then
+        echo "检测到远程分支: $REPO_BRANCH"
+        git_retry -C "$BUILD_DIR" reset --hard "origin/$REPO_BRANCH"
+        git_retry -C "$BUILD_DIR" pull --ff-only origin "$REPO_BRANCH"
+
+    elif git -C "$BUILD_DIR" show-ref --verify --quiet "refs/tags/$REPO_BRANCH"; then
+        echo "检测到版本标签: $REPO_BRANCH"
+        git_retry -C "$BUILD_DIR" checkout --detach "refs/tags/$REPO_BRANCH"
+        git_retry -C "$BUILD_DIR" reset --hard "refs/tags/$REPO_BRANCH"
+
+    else
+        echo "错误：找不到分支或标签: $REPO_BRANCH" >&2
+        exit 1
+    fi
+
     git_retry -C "$BUILD_DIR" clean -f -d
-    git_retry -C "$BUILD_DIR" pull
+
     if [[ $COMMIT_HASH != "none" ]]; then
         git_retry -C "$BUILD_DIR" checkout "$COMMIT_HASH"
     fi
