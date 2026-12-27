@@ -22,6 +22,7 @@ append_feed_if_missing() {
 update_feeds() {
     local FEEDS_PATH
     FEEDS_PATH=$(get_feeds_path)
+
     sed -i '/^#/d' "$FEEDS_PATH"
     sed -i '/packages_ext/d' "$FEEDS_PATH"
     sed -i '/video/d' "$FEEDS_PATH"
@@ -31,19 +32,33 @@ update_feeds() {
     append_feed_if_missing "$FEEDS_PATH" "openwrt_bandix" "src-git openwrt_bandix https://github.com/timsaya/openwrt-bandix.git;main"
     append_feed_if_missing "$FEEDS_PATH" "luci_app_bandix" "src-git luci_app_bandix https://github.com/timsaya/luci-app-bandix.git;main"
     append_feed_if_missing "$FEEDS_PATH" "src-git istore " "src-git istore https://github.com/linkease/istore;main"
-    append_feed_if_missing "$FEEDS_PATH" "src-git argon " "src-git argon https://github.com/jerrykuku/luci-theme-argon.git;master"
 
     if [ ! -f "$BUILD_DIR/include/bpf.mk" ]; then
         touch "$BUILD_DIR/include/bpf.mk"
     fi
 
-    network_retry ./scripts/feeds update -a
+    network_retry ./scripts/feeds update -a || return 1
+
+    # 下载 Argon 官方主题源码
+    local argon_path="$BUILD_DIR/package/luci-theme-argon"
+
+    rm -rf "$argon_path"
+
+    network_retry git clone --depth 1 --branch master \
+        https://github.com/jerrykuku/luci-theme-argon.git \
+        "$argon_path" || return 1
+
+    if [ ! -f "$argon_path/Makefile" ]; then
+        echo "错误：Argon 主题源码下载失败或 Makefile 不存在。" >&2
+        return 1
+    fi
+
+    echo "Argon 主题源码准备完成。"
 }
 
 install_feeds() {
     network_retry ./scripts/feeds update -i
     ./scripts/feeds install -a -f
     ./scripts/feeds install -d y -p istore luci-app-store
-    ./scripts/feeds install -d y -p argon luci-theme-argon
     ./scripts/feeds install -f luci-theme-vantage luci-app-vantage
 }
