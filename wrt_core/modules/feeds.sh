@@ -39,6 +39,14 @@ update_feeds() {
 
     network_retry ./scripts/feeds update -a || return 1
 
+    # 移除旧版 Argon 配置插件，避免与 Argon v3 主题产生同名语言包冲突
+    local old_argon_config="$BUILD_DIR/feeds/luci/applications/luci-app-argon-config"
+    
+    if [ -d "$old_argon_config" ]; then
+        rm -rf "$old_argon_config"
+        echo "已移除旧版 luci-app-argon-config"
+    fi
+
     # 下载 Argon 官方主题源码
     local argon_path="$BUILD_DIR/package/luci-theme-argon"
 
