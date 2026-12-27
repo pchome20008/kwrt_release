@@ -44,5 +44,6 @@ install_feeds() {
     network_retry ./scripts/feeds update -i
     ./scripts/feeds install -a -f
     ./scripts/feeds install -d y -p istore luci-app-store
+    ./scripts/feeds install -d y -p argon luci-theme-argon
     ./scripts/feeds install -f luci-theme-vantage luci-app-vantage
 }
